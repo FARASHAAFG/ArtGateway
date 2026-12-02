@@ -27,7 +27,7 @@
 
 3. Open the project folder `ArtGateway` in VS Code.
 
-4. Install project dependencies by running Composer. Open a terminal window in VS Code (`hit Ctrl+``) then run `.\composer.bat update`.
+4. Install project dependencies by running Composer. Open a terminal window in VS Code then run `.\composer.bat update`.
 
 5. Open Wampoon and start both Apache and MariaDB servers.
 
