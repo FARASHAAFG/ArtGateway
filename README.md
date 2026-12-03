@@ -41,7 +41,7 @@
 
 10. Once the database has been successfully imported, go to Wampoon and click on `localhost`.
 
-11. On Wampoon's main page running on localhost, click on `ArtGateway`, then on `artgateway-api`. This will land you on our main page.
+11. On Wampoon's main page running on localhost, click on `ArtGateway`, then on `frontend`. This will land you on our main page.
 
 ## API Documentation
 
