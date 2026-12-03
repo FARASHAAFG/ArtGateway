@@ -43,6 +43,13 @@
 
 11. On Wampoon's main page running on localhost, click on `ArtGateway`, then on `frontend`. This will land you on our main page.
 
+
+## Postman / Nouto Testing
+You can start testing requests by going to [`docs/QA_TEST_PLAN.md`](docs\QA_TEST_PLAN.md) to view all possible tests and expected outcomes. For Authentication needed tests, you need to use these admin credentials:
+
+Email: `admin@admin.com`
+Password: `admin123`
+
 ## API Documentation
 
 The complete OpenAPI 3.0 specification for ArtGateway is maintained in the project repository. You can review all endpoints, request/response models, query parameters, and supported data formats in the documentation file below:
