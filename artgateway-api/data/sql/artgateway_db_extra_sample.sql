@@ -259,7 +259,8 @@ CREATE TABLE `users` (
 
 INSERT INTO `users` (`id`, `full_name`, `email`, `password_hash`, `role`, `created_at`, `updated_at`) VALUES
 (1, 'Alice Curator', 'alice@artgateway.local', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin', '2026-11-01 15:00:00', '2026-11-01 15:00:00'),
-(2, 'Bob Artlover', 'bob@example.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'user', '2026-11-02 17:30:00', '2026-11-02 17:30:00');
+(2, 'Admin A', 'admin@admin.com', '$2y$10$fKSorJCemRCXf7GDGFN2LOhwTDOvxixav3j2r8wBaL1KCuRejbS.y', 'admin', '2026-11-01 15:00:00', '2026-11-01 15:00:00'),
+(3, 'Bob Artlover', 'bob@example.com', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'user', '2026-11-02 17:30:00', '2026-11-02 17:30:00');
 
 --
 -- Indexes for dumped tables
