@@ -1,9 +1,12 @@
-// This is a read-only front end for the API.
+// Front end for the API: a public catalog, plus login and admin editing.
 // Routes:
 //   #/artworks            list  (search, period, sort, pages)
 //   #/artworks/5          one artwork + museum details
 //   #/artists             list  (search, nationality, sort, pages)
 //   #/artists/3           one artist, their artworks + museum details
+//   #/login  #/register   sign in / create an account (role "user")
+//   #/museums  #/museums/2   museums and the artworks they hold
+//   #/artworks/new  #/artworks/5/edit  (same for /artists and /museums)   (admin only)
 
 (() => {
   'use strict';
@@ -81,7 +84,14 @@
             });
             page += 1;
           }
-          (await Api.get('/museums')).forEach((m) => museums.set(m.id, m));
+          page = 1;
+          totalPages = 1;
+          while (page <= totalPages && page <= 10) {
+            const res = await Api.get('/museums', { limit: 100, page });
+            totalPages = res.pagination.total_pages;
+            res.data.forEach((m) => museums.set(m.id, m));
+            page += 1;
+          }
         } catch (err) {
           lookups = null; // try again next time
         }
@@ -100,6 +110,9 @@
     }
     return periods;
   }
+
+  // After a create / update / delete the cached artist, museum and period lists are out of date.
+  function resetCaches() { lookups = null; periods = null; }
 
   const artistName = (look, id) => (look.artists.get(id) ? look.artists.get(id).name : `Artist #${id}`);
 
@@ -234,7 +247,9 @@
     }
 
     app.replaceChildren(
-      h('h1', {}, cfg.title),
+      h('div', { class: 'page-head' },
+        h('h1', {}, cfg.title),
+        Api.isAdmin() ? h('a', { class: 'button', href: `#/${cfg.path}/new` }, `+ Add ${cfg.one}`) : null),
       h('form', { class: 'toolbar', role: 'search', onSubmit: (e) => e.preventDefault() },
         search, filter, sort, order),
       count,
@@ -326,6 +341,7 @@
 
     app.replaceChildren(
       h('p', {}, h('a', { class: 'back', href: '#/artworks' }, '← Artworks')),
+      adminBar('artwork', id, artwork.title),
       h('article', {},
         h('h1', {}, artwork.title),
         h('dl', { class: 'facts' },
@@ -334,7 +350,9 @@
           field('Medium', artwork.medium),
           field('Period', artwork.period),
           field('Dimensions', artwork.dimensions),
-          field('Museum', museum ? [museum.name, museum.city, museum.country].filter(Boolean).join(', ') : null)),
+          field('Museum', museum
+            ? h('a', { href: `#/museums/${museum.id}` }, [museum.name, museum.city, museum.country].filter(Boolean).join(', '))
+            : null)),
         artwork.tags && artwork.tags.length
           ? h('ul', { class: 'tags', 'aria-label': 'Tags' }, artwork.tags.map((t) => h('li', {}, t))) : null),
       museumSection(
@@ -365,7 +383,7 @@
     try {
       [artist, works, look] = await Promise.all([
         Api.get(`/artists/${id}`, {}, signal),
-        Api.get(`/artists/${id}/artworks`, {}, signal),
+        Api.get(`/artists/${id}/artworks`, { limit: 100 }, signal),
         loadLookups(),
       ]);
     } catch (err) {
@@ -378,6 +396,7 @@
     document.title = `${artist.name} · ArtGateway`;
     app.replaceChildren(
       h('p', {}, h('a', { class: 'back', href: '#/artists' }, '← Artists')),
+      adminBar('artist', id, artist.name),
       h('article', {},
         h('h1', {}, artist.name),
         h('dl', { class: 'facts' },
@@ -391,10 +410,359 @@
           credit(ext)),
         signal),
       h('section', { 'aria-labelledby': 'works-h' },
-        h('h2', { id: 'works-h' }, `Artworks (${works.length})`),
-        works.length
-          ? h('ul', { class: 'grid' }, works.map((a) => h('li', {}, artworksList.card(a, look))))
+        h('h2', { id: 'works-h' }, `Artworks (${works.pagination.total_items})`),
+        works.data.length
+          ? h('ul', { class: 'grid' }, works.data.map((a) => h('li', {}, artworksList.card(a, look))))
           : h('p', { class: 'muted' }, 'No artworks in the catalog yet.')));
+  }
+
+  // account, login, register
+
+  const accountBox = document.getElementById('account');
+
+  function renderAccount() {
+    const user = Api.currentUser();
+    accountBox.replaceChildren(...(user
+      ? [h('span', { class: 'who' }, `${user.email} (${user.role})`),
+        h('button', { type: 'button', class: 'link', onClick: () => Api.logout() }, 'Log out')]
+      : [h('a', { href: '#/login' }, 'Log in'), h('a', { href: '#/register' }, 'Register')]));
+  }
+
+  // Only paths inside the catalog are accepted as "where to go after login".
+  const safeNext = (next) => (/^\/(artworks|artists)(\/|$)/.test(next || '') ? next : '/artworks');
+
+  function renderAuth(mode, query) {
+    const isLogin = mode === 'login';
+    document.title = `${isLogin ? 'Log in' : 'Register'} · ArtGateway`;
+    const next = safeNext(query.next);
+    const user = Api.currentUser();
+    if (user) {
+      app.replaceChildren(h('h1', {}, 'You are signed in'),
+        h('p', {}, `Signed in as ${user.email} (${user.role}).`),
+        h('p', {}, h('a', { href: '#' + next }, 'Continue to the catalog')));
+      return;
+    }
+
+    const message = h('div');
+    const submit = h('button', { type: 'submit', class: 'primary' }, isLogin ? 'Log in' : 'Create account');
+    const inputs = {
+      full_name: h('input', { id: 'full_name', type: 'text', autocomplete: 'name', required: true, maxlength: 100 }),
+      email: h('input', { id: 'email', type: 'email', autocomplete: 'email', required: true }),
+      password: h('input', {
+        id: 'password', type: 'password', required: true,
+        autocomplete: isLogin ? 'current-password' : 'new-password',
+        minlength: isLogin ? null : 8, maxlength: 72,
+      }),
+    };
+    const row = (label, key, hint) => h('div', { class: 'row' },
+      h('label', { for: key }, label), inputs[key], hint ? h('p', { class: 'small muted' }, hint) : null);
+
+    const form = h('form', {
+      class: 'form',
+      onSubmit: async (e) => {
+        e.preventDefault();
+        submit.disabled = true;
+        message.replaceChildren();
+        try {
+          if (isLogin) await Api.login(inputs.email.value.trim(), inputs.password.value);
+          else await Api.register(inputs.full_name.value.trim(), inputs.email.value.trim(), inputs.password.value);
+          location.hash = '#' + next;
+        } catch (err) {
+          message.replaceChildren(errorBox(err));
+          submit.disabled = false;
+        }
+      },
+    },
+    isLogin ? null : row('Full name', 'full_name'),
+    row('Email', 'email'),
+    row('Password', 'password', isLogin ? null : '8 to 72 characters.'),
+    message, submit);
+
+    app.replaceChildren(
+      h('h1', {}, isLogin ? 'Log in' : 'Create an account'),
+      form,
+      h('p', { class: 'small muted' }, isLogin
+        ? ['No account? ', h('a', { href: hashFor('/register', { next }) }, 'Register'), '.']
+        : ['New accounts are regular users. Already registered? ', h('a', { href: hashFor('/login', { next }) }, 'Log in'), '.']));
+  }
+
+  // admin: buttons, forms
+
+  function adminOnly(then) {
+    if (Api.isAdmin()) return false;
+    const user = Api.currentUser();
+    app.replaceChildren(h('h1', {}, user ? 'Admins only' : 'Please log in'),
+      h('p', {}, user ? 'Your account is a regular user, so it cannot change the catalog.'
+        : 'Only administrators can add, edit or delete items.'),
+      user ? null : h('p', {}, h('a', { href: hashFor('/login', { next: then }) }, 'Log in')));
+    return true;
+  }
+
+  /** Edit / Delete buttons on a detail page (admins only). */
+  function adminBar(kind, id, name) {
+    if (!Api.isAdmin()) return null;
+    const slot = h('div');
+    const remove = h('button', {
+      type: 'button', class: 'danger',
+      onClick: async () => {
+        const extra = kind === 'museum' ? ' Its artworks stay in the catalog but will no longer have a museum.' : '';
+        if (!window.confirm(`Delete ${kind} "${name}"? This cannot be undone.${extra}`)) return;
+        remove.disabled = true;
+        slot.replaceChildren();
+        try {
+          await Api.del(`/${kind}s/${id}`);
+          resetCaches();
+          location.hash = `#/${kind}s`;
+        } catch (err) {
+          slot.replaceChildren(errorBox(err));
+          remove.disabled = false;
+        }
+      },
+    }, 'Delete');
+    return h('div', {},
+      h('div', { class: 'admin-bar' },
+        h('a', { class: 'button', href: `#/${kind}s/${id}/edit` }, 'Edit'), remove),
+      slot);
+  }
+
+  const textOrNull = (v) => (v.trim() === '' ? null : v.trim());
+  const numberOrNull = (v) => (v.trim() === '' ? null : Number(v));
+
+  /** Builds a form from field definitions. Calls save(values) on submit. */
+  function formPage({ title, fields, initial, save, cancelHref }) {
+    const message = h('div');
+    const submit = h('button', { type: 'submit', class: 'primary' }, 'Save');
+    const controls = {};
+    const rows = fields.map((f) => {
+      let control;
+      if (f.options) {
+        control = h('select', { id: f.name, name: f.name },
+          f.options.map(([value, label]) => h('option', { value, selected: String(value) === String(initial[f.name] ?? '') }, label)));
+      } else {
+        control = h('input', {
+          id: f.name, name: f.name, type: f.type || 'text', value: initial[f.name] ?? '',
+          required: f.required, maxlength: f.maxlength, step: f.type === 'number' ? '1' : null,
+        });
+      }
+      controls[f.name] = control;
+      return h('div', { class: 'row' }, h('label', { for: f.name }, f.label + (f.required ? ' *' : '')), control);
+    });
+
+    const form = h('form', {
+      class: 'form', noValidate: true,
+      onSubmit: async (e) => {
+        e.preventDefault();
+        submit.disabled = true;
+        message.replaceChildren();
+        const values = Object.fromEntries(fields.map((f) => [f.name, controls[f.name].value]));
+        try {
+          await save(values);
+        } catch (err) {
+          message.replaceChildren(errorBox(err));
+          submit.disabled = false;
+        }
+      },
+    }, rows, message, h('div', { class: 'actions' }, submit, h('a', { href: cancelHref }, 'Cancel')));
+
+    app.replaceChildren(h('h1', {}, title), h('p', { class: 'small muted' }, '* required'), form);
+  }
+
+  async function renderArtworkForm(id, signal) {
+    const here = id ? `/artworks/${id}/edit` : '/artworks/new';
+    if (adminOnly(here)) return;
+    app.replaceChildren(h('p', { class: 'loading' }, 'Loading…'));
+    let look;
+    let artwork = {};
+    try {
+      [look, artwork] = await Promise.all([loadLookups(), id ? Api.get(`/artworks/${id}`, {}, signal) : {}]);
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      app.replaceChildren(err.status === 404 ? notFound('artwork') : errorBox(err));
+      return;
+    }
+    if (signal.aborted) return;
+    document.title = `${id ? 'Edit' : 'Add'} artwork · ArtGateway`;
+
+    const artists = [...look.artists.values()].sort((a, b) => a.name.localeCompare(b.name));
+    formPage({
+      title: id ? `Edit “${artwork.title}”` : 'Add an artwork',
+      cancelHref: id ? `#/artworks/${id}` : '#/artworks',
+      initial: artwork,
+      fields: [
+        { name: 'title', label: 'Title', required: true, maxlength: 255 },
+        { name: 'creationYear', label: 'Year', type: 'number', required: true },
+        { name: 'medium', label: 'Medium', maxlength: 255 },
+        { name: 'period', label: 'Period', maxlength: 255 },
+        { name: 'dimensions', label: 'Dimensions', maxlength: 255 },
+        { name: 'artistId', label: 'Artist', required: true,
+          options: [['', 'Choose an artist…'], ...artists.map((a) => [a.id, a.name])] },
+        { name: 'museumId', label: 'Museum',
+          options: [['', 'None'], ...[...look.museums.values()].map((m) => [m.id, m.name])] },
+      ],
+      save: async (v) => {
+        const body = {
+          title: v.title.trim(),
+          creationYear: numberOrNull(v.creationYear),
+          medium: textOrNull(v.medium),
+          period: textOrNull(v.period),
+          dimensions: textOrNull(v.dimensions),
+          artistId: numberOrNull(v.artistId),
+          museumId: numberOrNull(v.museumId),
+        };
+        const saved = id ? await Api.put(`/artworks/${id}`, body) : await Api.post('/artworks', body);
+        resetCaches();
+        location.hash = `#/artworks/${id || saved.id}`;
+      },
+    });
+  }
+
+  async function renderArtistForm(id, signal) {
+    const here = id ? `/artists/${id}/edit` : '/artists/new';
+    if (adminOnly(here)) return;
+    app.replaceChildren(h('p', { class: 'loading' }, 'Loading…'));
+    let artist = {};
+    try {
+      if (id) artist = await Api.get(`/artists/${id}`, {}, signal);
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      app.replaceChildren(err.status === 404 ? notFound('artist') : errorBox(err));
+      return;
+    }
+    if (signal.aborted) return;
+    document.title = `${id ? 'Edit' : 'Add'} artist · ArtGateway`;
+
+    formPage({
+      title: id ? `Edit ${artist.name}` : 'Add an artist',
+      cancelHref: id ? `#/artists/${id}` : '#/artists',
+      initial: artist,
+      fields: [
+        { name: 'name', label: 'Name', required: true, maxlength: 150 },
+        { name: 'nationality', label: 'Nationality', maxlength: 100 },
+        { name: 'birthYear', label: 'Birth year', type: 'number' },
+        { name: 'deathYear', label: 'Death year', type: 'number' },
+      ],
+      save: async (v) => {
+        const body = {
+          name: v.name.trim(),
+          nationality: textOrNull(v.nationality),
+          birthYear: numberOrNull(v.birthYear),
+          deathYear: numberOrNull(v.deathYear),
+        };
+        const saved = id ? await Api.put(`/artists/${id}`, body) : await Api.post('/artists', body);
+        resetCaches();
+        location.hash = `#/artists/${id || saved.id}`;
+      },
+    });
+  }
+
+  // museums
+
+  async function renderMuseums(query, signal) {
+    document.title = 'Museums · ArtGateway';
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    app.replaceChildren(h('p', { class: 'loading' }, 'Loading…'));
+    let res;
+    try {
+      res = await Api.get('/museums', { limit: PAGE_SIZE, page }, signal);
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      app.replaceChildren(h('h1', {}, 'Museums'), errorBox(err));
+      return;
+    }
+    if (signal.aborted) return;
+
+    const { total_items: total, total_pages: pages, current_page: current } = res.pagination;
+    const go = (n) => { location.hash = hashFor('/museums', { page: n > 1 ? n : '' }); };
+    app.replaceChildren(
+      h('div', { class: 'page-head' },
+        h('h1', {}, 'Museums'),
+        Api.isAdmin() ? h('a', { class: 'button', href: '#/museums/new' }, '+ Add museum') : null),
+      h('p', { class: 'count' }, `${total} ${total === 1 ? 'museum' : 'museums'}`),
+      res.data.length
+        ? h('ul', { class: 'grid' }, res.data.map((m) => h('li', {},
+          h('a', { class: 'card', href: `#/museums/${m.id}` },
+            h('h2', {}, m.name),
+            h('p', { class: 'meta' }, [m.city, m.country].filter(Boolean).join(', '))))))
+        : statusBox('empty', 'No museums yet.'),
+      pages > 1
+        ? h('nav', { class: 'pager', 'aria-label': 'Pages' },
+          h('button', { type: 'button', disabled: current <= 1, onClick: () => go(current - 1) }, '← Previous'),
+          h('span', {}, `Page ${current} of ${pages}`),
+          h('button', { type: 'button', disabled: current >= pages, onClick: () => go(current + 1) }, 'Next →'))
+        : null);
+  }
+
+  async function renderMuseum(id, signal) {
+    app.replaceChildren(h('p', { class: 'loading' }, 'Loading…'));
+    let museum;
+    let works;
+    let look;
+    try {
+      [museum, works, look] = await Promise.all([
+        Api.get(`/museums/${id}`, {}, signal),
+        Api.get(`/museums/${id}/artworks`, { limit: 100 }, signal),
+        loadLookups(),
+      ]);
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      app.replaceChildren(err.status === 404 ? notFound('museum') : errorBox(err));
+      return;
+    }
+    if (signal.aborted) return;
+
+    document.title = `${museum.name} · ArtGateway`;
+    const site = typeof museum.website === 'string' && /^https?:\/\//.test(museum.website) ? museum.website : null;
+    app.replaceChildren(
+      h('p', {}, h('a', { class: 'back', href: '#/museums' }, '← Museums')),
+      adminBar('museum', id, museum.name),
+      h('article', {},
+        h('h1', {}, museum.name),
+        h('dl', { class: 'facts' },
+          field('City', museum.city),
+          field('Country', museum.country),
+          field('Website', site ? h('a', { href: site, rel: 'noopener' }, site) : museum.website))),
+      h('section', { 'aria-labelledby': 'works-h' },
+        h('h2', { id: 'works-h' }, `Artworks (${works.pagination.total_items})`),
+        works.data.length
+          ? h('ul', { class: 'grid' }, works.data.map((a) => h('li', {}, artworksList.card(a, look))))
+          : h('p', { class: 'muted' }, 'No artworks are linked to this museum.')));
+  }
+
+  async function renderMuseumForm(id, signal) {
+    const here = id ? `/museums/${id}/edit` : '/museums/new';
+    if (adminOnly(here)) return;
+    app.replaceChildren(h('p', { class: 'loading' }, 'Loading…'));
+    let museum = {};
+    try {
+      if (id) museum = await Api.get(`/museums/${id}`, {}, signal);
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      app.replaceChildren(err.status === 404 ? notFound('museum') : errorBox(err));
+      return;
+    }
+    if (signal.aborted) return;
+    document.title = `${id ? 'Edit' : 'Add'} museum · ArtGateway`;
+
+    formPage({
+      title: id ? `Edit ${museum.name}` : 'Add a museum',
+      cancelHref: id ? `#/museums/${id}` : '#/museums',
+      initial: museum,
+      fields: [
+        { name: 'name', label: 'Name', required: true, maxlength: 255 },
+        { name: 'city', label: 'City', required: true, maxlength: 100 },
+        { name: 'country', label: 'Country', required: true, maxlength: 100 },
+        { name: 'website', label: 'Website', maxlength: 255 },
+      ],
+      save: async (v) => {
+        const body = {
+          name: v.name.trim(), city: v.city.trim(), country: v.country.trim(),
+          website: textOrNull(v.website),
+        };
+        const saved = id ? await Api.put(`/museums/${id}`, body) : await Api.post('/museums', body);
+        resetCaches();
+        location.hash = `#/museums/${id || saved.id}`;
+      },
+    });
   }
 
   // router
@@ -415,10 +783,20 @@
       else a.removeAttribute('aria-current');
     });
 
-    if (section === 'artworks' && !id) renderList(artworksList, query, signal);
+    const action = parts[2];
+    if (section === 'login' || section === 'register') renderAuth(section, query);
+    else if (section === 'artworks' && id === 'new') renderArtworkForm(null, signal);
+    else if (section === 'artists' && id === 'new') renderArtistForm(null, signal);
+    else if (section === 'museums' && id === 'new') renderMuseumForm(null, signal);
+    else if (section === 'museums' && /^\d+$/.test(id) && action === 'edit') renderMuseumForm(id, signal);
+    else if (section === 'museums' && !id) renderMuseums(query, signal);
+    else if (section === 'museums' && /^\d+$/.test(id) && !action) renderMuseum(id, signal);
+    else if (section === 'artworks' && /^\d+$/.test(id) && action === 'edit') renderArtworkForm(id, signal);
+    else if (section === 'artists' && /^\d+$/.test(id) && action === 'edit') renderArtistForm(id, signal);
+    else if (section === 'artworks' && !id) renderList(artworksList, query, signal);
     else if (section === 'artists' && !id) renderList(artistsList, query, signal);
-    else if (section === 'artworks' && /^\d+$/.test(id)) renderArtwork(id, signal);
-    else if (section === 'artists' && /^\d+$/.test(id)) renderArtist(id, signal);
+    else if (section === 'artworks' && /^\d+$/.test(id) && !action) renderArtwork(id, signal);
+    else if (section === 'artists' && /^\d+$/.test(id) && !action) renderArtist(id, signal);
     else {
       document.title = 'Not found · ArtGateway';
       app.replaceChildren(h('h1', {}, 'Page not found'),
@@ -431,7 +809,14 @@
     route();
     if (scrollTop) window.scrollTo({ top: 0 });
   }
+  // Logging in or out changes which buttons are shown, so draw the current page again.
+  window.addEventListener('sessionchange', () => {
+    renderAccount();
+    const section = parseHash().parts[0];
+    if (section !== 'login' && section !== 'register') route();
+  });
   window.addEventListener('hashchange', () => onNavigate(true));
   window.addEventListener('popstate', () => onNavigate(false));
+  renderAccount();
   route();
 })();
