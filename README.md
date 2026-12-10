@@ -21,9 +21,32 @@
 
 ## How to run our project with Wampoon
 
-For current prerequisites, private configuration, schema initialization, and API access
+!!!For current prerequisites, private configuration, schema initialization, and API access
 instructions, follow the [ArtGateway User Guide](docs/USER_GUIDE.md). The API repository
 contains the service; it does not include a finished `frontend` application.
+
+
+1. Make sure you have Wampoon installed on your computer, preferably in the root folder. To install Wampoon, [click here](https://wampoon-box.github.io/).
+
+2. Clone this project and place it inside `Wampoon/htdocs`.
+
+3. Open the project folder `ArtGateway` in VS Code.
+
+4. Install project dependencies by running Composer. Open a terminal window in VS Code then run `.\composer.bat update`.
+
+5. Open Wampoon and start both Apache and MariaDB servers.
+
+6. On Wampoon, click on `phpMyAdmin` in the top right `MariaDB Server` panel to open the MariaDB server.
+
+7. Click on `New` on the left side panel to create a new database, and call it `artgateway_db`.
+
+8. In the main panel, click on `Import` to import the project's SQL file.
+
+9. Click on `Choose File` and select the `artgateway_db_extra_sample.sql` file located in `C:\Wampoon\htdocs\ArtGateway\artgateway-api\data\sql\artgateway_db_extra_sample.sql`, then press on `Import` at the bottom of the page.
+
+10. Once the database has been successfully imported, go to Wampoon and click on `localhost`.
+
+11. On Wampoon's main page running on localhost, click on `ArtGateway`, then on `frontend`. This will land you on our main page.
 
 ## API Documentation
 
