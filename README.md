@@ -21,6 +21,11 @@
 
 ## How to run our project with Wampoon
 
+!!!For current prerequisites, private configuration, schema initialization, and API access
+instructions, follow the [ArtGateway User Guide](docs/USER_GUIDE.md). The API repository
+contains the service; it does not include a finished `frontend` application.
+
+
 1. Make sure you have Wampoon installed on your computer, preferably in the root folder. To install Wampoon, [click here](https://wampoon-box.github.io/).
 
 2. Clone this project and place it inside `Wampoon/htdocs`.
@@ -45,6 +50,7 @@
 
 ## API Documentation
 
-The complete OpenAPI 3.0 specification for ArtGateway is maintained in the project repository. You can review all endpoints, request/response models, query parameters, and supported data formats in the documentation file below:
+The [OpenAPI 3.0 specification](docs/openapi.yaml) documents all endpoints, schemas,
+query parameters, and supported formats. For setup, workflow examples, and tests, see the
+[User Guide](docs/USER_GUIDE.md) and [QA test plan](docs/QA_TEST_PLAN.md).
 
-📄 [View OpenAPI Specification](docs/openapi.yaml)

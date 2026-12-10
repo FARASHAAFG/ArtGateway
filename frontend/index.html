@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArtGateway</title>
+  <meta name="description" content="A catalog of artworks and artists, powered by the ArtGateway API.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="brand" href="#/artworks">ArtGateway</a>
+      <nav aria-label="Main">
+        <a href="#/artworks" data-nav="artworks">Artworks</a>
+        <a href="#/artists" data-nav="artists">Artists</a>
+        <a href="#/museums" data-nav="museums">Museums</a>
+      </nav>
+      <div class="account" id="account"></div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <noscript><p>This catalog needs JavaScript.</p></noscript>
+    <div id="app" aria-live="polite"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Catalog data from the ArtGateway API. Museum details courtesy of the
+        <a href="https://www.artic.edu" rel="noopener">Art Institute of Chicago</a> (CC0).</p>
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

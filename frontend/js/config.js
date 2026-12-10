@@ -1,0 +1,1 @@
+window.ARTGATEWAY_API = '../artgateway-api';
