@@ -17,7 +17,7 @@ This repository contains an application skeleton for creating REST-based Web ser
 
 The Docker application and MariaDB use the `artgateway_db` database. On the first start
 with a new MariaDB data directory, Compose imports the schema from
-`data/sql/artgateway_db.sql`. MariaDB runs initialization scripts only for a new data
+`data/sql/artgateway_db_empty.sql`. MariaDB runs initialization scripts only for a new data
 directory; existing volumes are preserved and are not migrated automatically.
 
 From the `artgateway-api` directory, create a private Compose environment file and fill in
@@ -79,7 +79,7 @@ $env:APP_ROOT_DIR = 'ArtGateway/artgateway-api'
 ```
 
 The local database must already contain the ArtGateway schema. Import
-`data/sql/artgateway_db.sql` only into an empty `artgateway_db`.
+`data/sql/artgateway_db_empty.sql` only into an empty `artgateway_db`.
 
 ## Automated tests
 
@@ -182,7 +182,7 @@ change the database name independently in Compose and PHP settings.
 
 **Importing Database Schema:**
 
-ArtGateway mounts `data/sql/artgateway_db.sql` as a MariaDB initialization script. MariaDB
+ArtGateway mounts `data/sql/artgateway_db_empty.sql` as a MariaDB initialization script. MariaDB
 imports it only when creating a new data directory.
 
 Do not delete the database volume to rerun initialization. Existing volumes are preserved

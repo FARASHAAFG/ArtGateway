@@ -1,7 +1,7 @@
 # Database Initialization
 
 Docker Compose initializes a new MariaDB data directory with the phpMyAdmin tables in
-`00-phpmyadmin.sql` and the ArtGateway schema from `data/sql/artgateway_db.sql`.
+`00-phpmyadmin.sql` and the ArtGateway schema from `data/sql/artgateway_db_empty.sql`.
 The schema is mounted read-only, so there is one canonical schema file.
 
 ## Notes
