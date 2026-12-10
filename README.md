@@ -21,11 +21,6 @@
 
 ## How to run our project with Wampoon
 
-!!!For current prerequisites, private configuration, schema initialization, and API access
-instructions, follow the [ArtGateway User Guide](docs/USER_GUIDE.md). The API repository
-contains the service; it does not include a finished `frontend` application.
-
-
 1. Make sure you have Wampoon installed on your computer, preferably in the root folder. To install Wampoon, [click here](https://wampoon-box.github.io/).
 
 2. Clone this project and place it inside `Wampoon/htdocs`.
@@ -47,6 +42,9 @@ contains the service; it does not include a finished `frontend` application.
 10. Once the database has been successfully imported, go to Wampoon and click on `localhost`.
 
 11. On Wampoon's main page running on localhost, click on `ArtGateway`, then on `frontend`. This will land you on our main page.
+
+!!! For current prerequisites, private configuration, schema initialization, and API access
+instructions, follow the [ArtGateway User Guide](docs/User_Guide.md).
 
 ## API Documentation
 
