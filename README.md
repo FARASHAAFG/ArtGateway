@@ -27,7 +27,7 @@
 
 3. Open the project folder `ArtGateway` in VS Code.
 
-4. Install project dependencies by running Composer. Open a terminal window in VS Code then run `.\composer.bat update`.
+4. Install project dependencies by running Composer. Open a terminal window in VS Code, go to the `ArtGateway/artgateway-api` folder then run `.\composer.bat update`.
 
 5. Open Wampoon and start both Apache and MariaDB servers.
 
@@ -43,7 +43,7 @@
 
 11. On Wampoon's main page running on localhost, click on `ArtGateway`, then on `frontend`. This will land you on our main page.
 
-!!! For current prerequisites, private configuration, schema initialization, and API access
+!!! NOTE: For current prerequisites, private configuration, schema initialization, and API access
 instructions, follow the [ArtGateway User Guide](docs/User_Guide.md).
 
 ## API Documentation
