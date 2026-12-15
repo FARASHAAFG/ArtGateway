@@ -1,16 +1,18 @@
 # ArtGateway — Final Project Report
+Repository:  
+[https\://github.com/FARASHAAFG/ArtGateway.git](https://github.com/FARASHAAFG/ArtGateway.git) 
 
-# 1\. Problem, users, scope, and original goals
+# **1\. Problem, users, scope, and original goals**
 
 ArtGateway addresses the difficulty of accessing art records spread across separate cultural datasets. It provides a REST API for artists, artworks, and museums, and can enrich local records with data from the Art Institute of Chicago API.
 
 The intended users are developers, researchers, and art enthusiasts who need to browse, search, or manage art records through a consistent interface. Administrators manage records through authenticated write operations.
 
-Original goals: Provide a unified API, support common response formats, enable users to browse and filter art records, and combine local data with external collection data.
+Main goals: Provide a unified API, support common response formats, enable users to browse and filter art records, and combine local data with external collection data.
 
-## 2\. Final requirements, change history, and delivery status
+## **2\. Final requirements, change history, and delivery status**
 
-The documented API covers:
+2.1 The documented API covers:
 
 * Listing and retrieving artworks, artists, and museums.  
 * Creating, replacing, and deleting artworks and artists.  
@@ -21,23 +23,7 @@ The documented API covers:
 * Creating, replacing, and deleting museum records.  
 * Providing composite artwork and artist endpoints that use the Art Institute of Chicago API.
 
-### 
-
-### 
-
-### 
-
-### 
-
-### 
-
-### 
-
-### 
-
-### 
-
-### Implemented versus incomplete
+2.2 Implemented versus incomplete
 
 The following status reflects current route registrations and the OpenAPI specification.
 
@@ -53,17 +39,12 @@ The following status reflects current route registrations and the OpenAPI specif
 | Composite artwork and artist endpoints | Specified |
 | Writing artwork tags | Not implemented; tags are read-only |
 | Collection and user resource endpoints | Not implemented |
-| PHP/JavaScript consumers of composite endpoints | Not implemented/described |
 
-### Change history
-
-This report was updated to reflect authentication and role-protected writes, museum create/update/delete routes, XML/YAML request-body support, and pagination on artist/museum artwork lists documented in the current API materials and route registrations.
-
-## 3\. Architecture, resources, relational model, and design decisions
+## **3\. Architecture, resources, relational model, and design decisions**
 
 The application is a PHP REST service built on Slim 4, using Composer dependencies and PDO for database access. The codebase separates routes, controllers, domain models/services, request and response helpers, middleware, validation, and error handling. A service client integrates with the Art Institute of Chicago API.
 
-### Resources and data model
+3.1 Resources and data model
 
 The SQL schema defines these main entities:
 
@@ -78,7 +59,7 @@ The core relationships are one artist to many artworks; one museum to many artwo
 
 The API currently documents artwork, artist, and museum resources. The presence of users, tags, and collections in the database schema does not mean corresponding API endpoints are implemented.
 
-### Key design decisions
+3.2 Key design decisions
 
 * Keep local art records in a relational MariaDB-compatible schema.  
 * Expose a consistent REST interface and support JSON as well as XML/YAML request and response formats.  
@@ -86,11 +67,9 @@ The API currently documents artwork, artist, and museum resources. The presence 
 * Enrich selected local records through composite endpoints backed by the Art Institute of Chicago API.  
 * Return structured errors and a request ID for tracing, as described in the API specification.
 
-To complete: Record any further decisions, alternatives considered, and rationale.
+## **4\. REST/HTTP behavior, formats, composition, security, and clients**
 
-## 4\. REST/HTTP behavior, formats, composition, security, and clients
-
-The API is documented in [OpenAPI 3.0 specification](https://markdownlivepreview.com/openapi.yaml). It uses HTTP methods according to the resource operations and documents standard outcomes including 404 for unknown resources, 405 with an Allow header for unsupported methods, and 406 when no supported response format is acceptable.
+The API is documented in [OpenAPI 3.0 specification](https://github.com/FARASHAAFG/ArtGateway/blob/main/docs/openapi.yaml). It uses HTTP methods according to the resource operations and documents standard outcomes including 404 for unknown resources, 405 with an Allow header for unsupported methods, and 406 when no supported response format is acceptable.
 
 Successful responses support application/json (default), application/xml, and application/yaml, selected using the Accept header. Registration, login, and resource create/update request bodies are specified to accept JSON, XML, and YAML. The specification states that XML DTDs are rejected and YAML object construction is disabled. Errors use a common structure containing status, error, message, optional details, and request ID. The specification states that the request ID is also sent in X-Request-Id and recorded in server logs, and that internal details are not exposed in 500 responses.
 
@@ -98,15 +77,19 @@ Composite endpoints combine local records with information from the Art Institut
 
 Security status: The API specifies registration and login/token routes with one-hour bearer tokens. Public read endpoints remain open; create/update/delete endpoints for artworks, artists, and museums require an administrator token. Registration creates a regular user. Configure a random JWT\_SECRET of at least 32 characters. Runtime security behavior still needs to be verified with the QA plan.
 
-To complete: Add any client applications actually delivered, their supported behaviors, and verification details.
+## 
 
-## 5\. Quality assurance, corrective work, and remaining risks
+## 
 
-The [route-based QA test plan](https://markdownlivepreview.com/QA_TEST_PLAN.md) provides more than 250 planned checks covering general routes and content negotiation; registration, login, token and role behavior; artwork, artist, and museum CRUD/list operations; validation and error handling; database integrity and rollback/concurrency cases; external-service failure handling; and optional page/consumer workflows. It calls for using a disposable test database, recording HTTP and database evidence, and separating mocked external-service tests from real integrations.
+## **5\. Quality assurance, corrective work, and remaining risks**
 
-Execution status: Create, Update, and Delete are to be added to the report, though most of them have been tested in the past and PASSED. Rest of the QA tests are completed and PASSED.
+The [route-based QA test plan](https://github.com/FARASHAAFG/ArtGateway/blob/main/docs/QA_TEST_PLAN.md) provides more than 250 planned checks covering general routes and content negotiation; registration, login, token and role behavior; artwork, artist, and museum CRUD/list operations; validation and error handling; database integrity and rollback/concurrency cases; external-service failure handling; and optional page/consumer workflows. It calls for using a disposable test database, recording HTTP and database evidence, and separating mocked external-service tests from real integrations.
 
-### Known remaining risks and limitations
+5.1 Execution status
+
+Update and Delete for ‘Artworks’, ‘Artists’ and ‘Museums’ are to be added to the report, though most of them have been tested in the past and PASSED. Rest of the QA tests are completed and PASSED.
+
+5.2 Known remaining risks and limitations
 
 * Runtime behavior and successful QA execution have not been established by the test-plan document alone.  
 * Tag writes and collection/user resource endpoints are not implemented.  
@@ -114,13 +97,21 @@ Execution status: Create, Update, and Delete are to be added to the report, thou
 * External API availability and response behavior may affect composite requests.  
 * Authentication depends on secure JWT\_SECRET configuration and needs verification for token expiry, role changes, and unauthorized access.
 
-## 6\. Deployment, configuration, tested release, and reproduction
+## **6\. Deployment, configuration, tested release, and reproduction**
 
-The repository includes Docker-related files and documents a local Wampoon/Apache/MariaDB setup. The project README describes importing the sample SQL file [artgateway\_db\_extra\_sample.sql](https://markdownlivepreview.com/artgateway-api/data/sql/artgateway_db_extra_sample.sql) into a database named artgateway\_db. Example configuration is provided in [env.example.php](https://markdownlivepreview.com/artgateway-api/config/env.example.php); deployment-specific credentials should be supplied locally and not committed.
+The repository includes Docker-related files and documents a local Wampoon/Apache/MariaDB setup. The project README describes importing the sample SQL file [artgateway\_db\_extra\_sample.sql](https://github.com/FARASHAAFG/ArtGateway/blob/main/artgateway-api/data/sql/artgateway_db_extra_sample.sql) into a database named artgateway\_db. Example configuration is provided in [env.example.php](http://github.com/FARASHAAFG/ArtGateway/blob/main/artgateway-api/config/env.example.php); deployment-specific credentials should be supplied locally and not committed.
 
-The documented local API base URL is http\://localhost/ArtGateway/artgateway-api. Follow the project [README](https://markdownlivepreview.com/README.md) for its setup instructions and consult the OpenAPI specification for request and response details.
+The documented local API base URL is http\://localhost/ArtGateway/artgateway-api. Follow the project [README](https://github.com/FARASHAAFG/ArtGateway/blob/main/README.md) for its setup instructions and consult the OpenAPI specification for request and response details.
 
-## 7\. Individual contributions and repository/review evidence
+## 
+
+## 
+
+## 
+
+## 
+
+## **7\. Individual contributions and repository/review evidence**
 
 **Farwah Bakhsh**
 
@@ -138,19 +129,19 @@ The documented local API base URL is http\://localhost/ArtGateway/artgateway-api
 
 ![][image1]
 
-## 8\. Challenges and lessons learned
+## **8\. Challenges and lessons learned**
 
-Main challenges included issues with authentication and tokens, merge conflicts when working at the same time, and time management.
+Main challenges included issues with authentication and tokens, merge conflicts when working at the same time, and time management. This project has taught us the importance of having separated branches for different tasks and builds to maintain stability in code.
 
-## 9\. External references
+## **9\. External references**
 
-* [ArtGateway API specification](https://markdownlivepreview.com/openapi.yaml)  
-* [ArtGateway project README](https://markdownlivepreview.com/README.md)  
-* [Slim Framework](https://www.slimframework.com/)  
+* [ArtGateway API specification](https://github.com/FARASHAAFG/ArtGateway/blob/main/docs/openapi.yaml)  
+* [ArtGateway project README](https://github.com/FARASHAAFG/ArtGateway/blob/main/README.md)  
+* [Slim Framework](https://github.com/frostybee/slim-template)  
 * [Art Institute of Chicago API](https://api.artic.edu/docs/)  
 * [Wampoon](https://wampoon-box.github.io/)
 
-## 10\. AI-use disclosure
+## **10\. AI-use disclosure**
 
 This report with the other documents was drafted with assistance from an AI assistant using the project's checked-in documentation and schema. The project itself was made using Gen-AI for the most part, rest of the implementation with the slim-mvc structure was made with what was learned last semester from our e-commerce course.  
 
