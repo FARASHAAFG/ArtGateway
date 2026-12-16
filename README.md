@@ -50,4 +50,4 @@ instructions, follow the [ArtGateway User Guide](docs/User_Guide.md).
 
 The [OpenAPI 3.0 specification](docs/openapi.yaml) documents all endpoints, schemas,
 query parameters, and supported formats. For setup, workflow examples, and tests, see the
-[User Guide](docs/User_Guide.md) and [QA test plan](docs/QA_TEST_PLAN.md). To view the Final Report, click [here](docs/Final_Report.md).
+[User Guide](docs/User_Guide.md) - [QA test plan](docs/QA_TEST_PLAN.md) - [QA report](docs/QA_REPORT.pdf). To view the Final Report, click [here](docs/Final_Report.md).
